@@ -1,0 +1,51 @@
+@if (svc.current(); as opts) {
+  <div
+    class="fixed inset-0 z-[9000] flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div
+      class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
+      (click)="svc.resolve(false)"
+    ></div>
+    <div
+      class="relative w-full max-w-md animate-[slide-up_.3s_cubic-bezier(.16,1,.3,1)] rounded-2xl border border-slate-200 bg-white p-6 shadow-[var(--shadow-float)] dark:border-slate-700 dark:bg-slate-900"
+    >
+      <div
+        class="mb-4 flex h-11 w-11 items-center justify-center rounded-full"
+        [class]="opts.tone === 'danger'
+          ? 'bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400'
+          : 'bg-brand-100 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400'"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          @if (opts.tone === 'danger') {
+            <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          } @else {
+            <circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" />
+          }
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white">{{ opts.title }}</h3>
+      <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ opts.message }}</p>
+      <div class="mt-6 flex justify-end gap-3">
+        <button
+          type="button"
+          class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 focus-ring dark:text-slate-300 dark:hover:bg-slate-800"
+          (click)="svc.resolve(false)"
+        >
+          {{ opts.cancelLabel || i18n.translate('common.cancel') }}
+        </button>
+        <button
+          type="button"
+          class="rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm transition focus-ring"
+          [class]="opts.tone === 'danger'
+            ? 'bg-red-600 hover:bg-red-700'
+            : 'bg-brand-600 hover:bg-brand-700'"
+          (click)="svc.resolve(true)"
+        >
+          {{ opts.confirmLabel || i18n.translate('common.confirm') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

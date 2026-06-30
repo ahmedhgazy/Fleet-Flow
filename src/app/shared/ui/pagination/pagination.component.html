@@ -1,0 +1,41 @@
+@if (result().totalPages > 1) {
+  <div class="flex items-center justify-between gap-3 px-1 py-3 text-sm">
+    <p class="text-slate-500 dark:text-slate-400">
+      {{ result().totalCount }} ·
+      {{ i18n.translate('common.page') }} {{ result().page }}
+      {{ i18n.translate('common.of') }} {{ result().totalPages }}
+    </p>
+    <div class="flex items-center gap-1">
+      <button
+        type="button"
+        class="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 transition enabled:hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:enabled:hover:bg-slate-800"
+        [disabled]="!result().hasPreviousPage"
+        (click)="go(result().page - 1)"
+        [attr.aria-label]="i18n.translate('common.previous')"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" class="rtl-flip"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      @for (p of pages(); track p) {
+        <button
+          type="button"
+          class="h-8 min-w-8 rounded-lg px-2 text-xs font-semibold transition"
+          [class]="p === result().page
+            ? 'bg-brand-600 text-white'
+            : 'border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'"
+          (click)="go(p)"
+        >
+          {{ p }}
+        </button>
+      }
+      <button
+        type="button"
+        class="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 transition enabled:hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:enabled:hover:bg-slate-800"
+        [disabled]="!result().hasNextPage"
+        (click)="go(result().page + 1)"
+        [attr.aria-label]="i18n.translate('common.next')"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" class="rtl-flip"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
+  </div>
+}
