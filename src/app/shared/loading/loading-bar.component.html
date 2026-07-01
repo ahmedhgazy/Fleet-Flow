@@ -1,0 +1,11 @@
+@if (loading.isLoading()) {
+  <div
+    class="fixed inset-x-0 top-0 z-[10000] h-[3px] overflow-hidden bg-transparent"
+    role="progressbar"
+    aria-busy="true"
+  >
+    <div
+      class="h-full w-1/3 animate-[loading-slide_1.1s_ease-in-out_infinite] rounded-r-full bg-gradient-to-r from-brand-500 via-violet-500 to-cyan-400"
+    ></div>
+  </div>
+}
