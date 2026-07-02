@@ -1,0 +1,129 @@
+<div class="mx-auto max-w-7xl p-6">
+  <app-page-header
+    [title]="i18n.translate('nav.drivers')"
+    [subtitle]="rosterStats()">
+    <button type="button" (click)="openCreate()"
+      class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+      {{ i18n.translate('common.new') }}
+    </button>
+  </app-page-header>
+
+  <!-- Cards grid (more visual than a table for people) -->
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    @if (loading()) {
+      @for (i of [1,2,3,4,5,6]; track i) {
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div class="skeleton h-12 w-12 rounded-full"></div>
+          <div class="skeleton mt-3 h-4 w-2/3 rounded"></div>
+          <div class="skeleton mt-2 h-3 w-1/2 rounded"></div>
+        </div>
+      }
+    } @else if (result()?.items?.length) {
+      @for (d of result()!.items; track d.id) {
+        <div class="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+          <div class="flex items-start gap-3">
+            <div
+              class="grid h-12 w-12 shrink-0 place-items-center rounded-full text-sm font-bold text-white"
+              [class]="d.isAvailable ? 'bg-gradient-to-br from-emerald-500 to-teal-500' : 'bg-gradient-to-br from-slate-400 to-slate-500'">
+              {{ initials(d.fullName) }}
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-bold text-slate-800 dark:text-white">{{ d.fullName }}</p>
+              <p class="truncate text-xs text-slate-400">{{ d.phoneNumber }}</p>
+            </div>
+            <button
+              type="button"
+              (click)="toggle(d)"
+              class="relative h-6 w-11 shrink-0 rounded-full transition"
+              [class]="d.isAvailable ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'"
+              [title]="i18n.translate('common.available')">
+              <span
+                class="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all"
+                [class.start-0.5]="!d.isAvailable"
+                [class.end-0.5]="d.isAvailable"
+                [style.inset-inline-end]="d.isAvailable ? '2px' : 'auto'"
+                [style.inset-inline-start]="d.isAvailable ? 'auto' : '2px'">
+              </span>
+            </button>
+          </div>
+
+          <div class="mt-4 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">{{ i18n.translate('common.license') }}</span>
+              <span class="font-mono font-semibold text-slate-600 dark:text-slate-300">{{ d.licenseNumber }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">{{ i18n.translate('common.vehicle') }}</span>
+              @if (d.assignedVehiclePlate) {
+                <span class="rounded-full bg-brand-100 px-2 py-0.5 font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">{{ d.assignedVehiclePlate }}</span>
+              } @else {
+                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-slate-400 dark:bg-slate-800">{{ i18n.translate('common.unassigned') }}</span>
+              }
+            </div>
+          </div>
+
+          <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
+            <span
+              class="inline-flex items-center gap-1.5 text-xs font-semibold"
+              [class]="d.isAvailable ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'">
+              <span class="h-1.5 w-1.5 rounded-full" [class]="d.isAvailable ? 'bg-emerald-500' : 'bg-slate-400'"></span>
+              {{ d.isAvailable ? i18n.translate('common.available') : i18n.translate('common.assigned') }}
+            </span>
+            <button type="button" (click)="openEdit(d)"
+              class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 transition hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/10">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg>
+              {{ i18n.translate('common.edit') }}
+            </button>
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  @if (!loading() && !result()?.items?.length) {
+    <div class="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <app-empty-state [message]="i18n.translate('common.noData')" />
+    </div>
+  }
+
+  <div class="px-4">
+    @if (result(); as r) { <app-pagination [result]="r" (pageChange)="onPage($event)" /> }
+  </div>
+</div>
+
+<!-- Create/Edit modal -->
+@if (showModal()) {
+  <div class="fixed inset-0 z-[8000] flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" (click)="closeModal()"></div>
+    <div class="relative w-full max-w-md animate-[slide-up_.3s] rounded-2xl border border-slate-200 bg-white p-6 shadow-[var(--shadow-float)] dark:border-slate-700 dark:bg-slate-900">
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+        {{ editing() ? i18n.translate('common.edit') : i18n.translate('common.new') }} {{ i18n.translate('common.driver') }}
+      </h3>
+      <form [formGroup]="form" (ngSubmit)="saveDriver()" class="mt-4 space-y-4">
+        <input formControlName="fullName" type="text" placeholder="Full name"
+          class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+        <input formControlName="phoneNumber" type="text" placeholder="+9665xxxxxxxx"
+          class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+        <input formControlName="licenseNumber" type="text" placeholder="License number"
+          class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+        @if (!editing()) {
+          <input formControlName="email" type="email" placeholder="Email (creates a login)"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+          <input formControlName="password" type="password" placeholder="Password"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+        }
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" (click)="closeModal()"
+            class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+            {{ i18n.translate('common.cancel') }}
+          </button>
+          <button type="submit" [disabled]="saving()"
+            class="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-60">
+            {{ i18n.translate('common.save') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
