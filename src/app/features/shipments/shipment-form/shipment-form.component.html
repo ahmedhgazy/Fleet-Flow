@@ -1,0 +1,86 @@
+<div class="mx-auto max-w-5xl p-6">
+  <app-page-header
+    [title]="isEdit() ? i18n.translate('common.edit') : i18n.translate('common.new')"
+    [subtitle]="i18n.translate('nav.shipments')"
+    [backLink]="'/app/shipments'"
+    [backLabel]="i18n.translate('nav.shipments')" />
+
+  <div class="grid gap-5 lg:grid-cols-2">
+    <!-- Form -->
+    <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div>
+        <label class="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">{{ i18n.translate('common.description') }}</label>
+        <textarea formControlName="description" rows="2" placeholder="e.g. Electronics pallet"
+          class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"></textarea>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">{{ i18n.translate('common.customer') }}</label>
+          <input formControlName="customerName" type="text"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+        </div>
+        <div>
+          <label class="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">{{ i18n.translate('common.phone') }}</label>
+          <input formControlName="customerPhone" type="text" placeholder="+9665xxxxxxxx"
+            class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+        </div>
+      </div>
+
+      <!-- Pickup -->
+      <fieldset class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/5">
+        <legend class="flex items-center gap-2 px-2 text-sm font-bold text-emerald-700 dark:text-emerald-400">
+          <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span> {{ 'Pickup' }}
+          <button type="button" (click)="selectPin('pickup')"
+            class="ms-2 rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">{{ activePin() === 'pickup' ? 'Click map' : 'Set on map' }}</button>
+        </legend>
+        <input formControlName="pickupAddress" type="text" placeholder="Pickup address"
+          class="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+        <div class="mt-2 flex gap-2">
+          <input formControlName="pickupLatitude" type="number" step="any" placeholder="lat" class="w-1/2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+          <input formControlName="pickupLongitude" type="number" step="any" placeholder="lng" class="w-1/2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+        </div>
+      </fieldset>
+
+      <!-- Delivery -->
+      <fieldset class="rounded-xl border border-red-200 bg-red-50/40 p-4 dark:border-red-500/30 dark:bg-red-500/5">
+        <legend class="flex items-center gap-2 px-2 text-sm font-bold text-red-700 dark:text-red-400">
+          <span class="h-2.5 w-2.5 rounded-full bg-red-500"></span> {{ 'Delivery' }}
+          <button type="button" (click)="selectPin('delivery')"
+            class="ms-2 rounded-md bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white">{{ activePin() === 'delivery' ? 'Click map' : 'Set on map' }}</button>
+        </legend>
+        <input formControlName="deliveryAddress" type="text" placeholder="Delivery address"
+          class="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-red-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+        <div class="mt-2 flex gap-2">
+          <input formControlName="deliveryLatitude" type="number" step="any" placeholder="lat" class="w-1/2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+          <input formControlName="deliveryLongitude" type="number" step="any" placeholder="lng" class="w-1/2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+        </div>
+      </fieldset>
+
+      <div class="flex justify-end gap-3 border-t border-slate-100 pt-5 dark:border-slate-800">
+        <button type="button" (click)="router.navigate(['/app/shipments'])"
+          class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+          {{ i18n.translate('common.cancel') }}
+        </button>
+        <button type="submit" [disabled]="saving()"
+          class="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-60">
+          {{ i18n.translate('common.save') }}
+        </button>
+      </div>
+    </form>
+
+    <!-- Map -->
+    <div class="flex flex-col gap-3">
+      <div class="overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-800">
+        <div #mapEl class="h-[420px] w-full"></div>
+      </div>
+      <p class="text-center text-xs text-slate-400">
+        @if (activePin()) {
+          <span class="font-semibold text-brand-600">{{ 'Click the map to place the ' + activePin() + ' pin' }}</span>
+        } @else {
+          {{ 'Select pickup or delivery, then click the map to set coordinates' }}
+        }
+      </p>
+    </div>
+  </div>
+</div>

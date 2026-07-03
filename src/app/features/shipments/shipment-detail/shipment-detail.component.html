@@ -1,0 +1,138 @@
+<div class="mx-auto max-w-4xl p-6">
+  @if (shipment(); as s) {
+    <app-page-header
+      [title]="s.trackingCode"
+      [subtitle]="s.description"
+      [backLink]="'/app/shipments'"
+      [backLabel]="i18n.translate('nav.shipments')">
+      <a [routerLink]="['/app/shipments', s.id, 'edit']"
+        class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg>
+        {{ i18n.translate('common.edit') }}
+      </a>
+    </app-page-header>
+
+    <div class="grid gap-5 lg:grid-cols-3">
+      <!-- Main info -->
+      <div class="space-y-5 lg:col-span-2">
+        <!-- Status banner -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">{{ i18n.translate('common.status') }}</p>
+              <div class="mt-1.5"><app-status-badge [status]="s.status" kind="shipment" /></div>
+            </div>
+            @if (s.status !== 'Delivered') {
+              <button type="button" (click)="markDelivered(s)"
+                class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>
+                {{ 'Mark delivered' }}
+              </button>
+            }
+          </div>
+
+          @if (s.proximityAlertSent) {
+            <div class="mt-4 flex items-center gap-2 rounded-lg bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+              {{ 'Proximity SMS alert sent to customer' }}
+            </div>
+          }
+        </div>
+
+        <!-- Timeline -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <h3 class="mb-5 text-sm font-bold text-slate-800 dark:text-white">{{ 'Status timeline' }}</h3>
+          <ol class="relative space-y-5 before:absolute before:start-[15px] before:top-2 before:h-[calc(100%-1rem)] before:w-0.5 before:bg-slate-200 dark:before:bg-slate-700">
+            @for (step of pipeline(); track step; let i = $index) {
+              @let done = isDone(s.status, step);
+              @let current = s.status === step;
+              <li class="relative flex items-center gap-4 ps-1">
+                <span
+                  class="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full ring-4 ring-white dark:ring-slate-900"
+                  [class]="done ? 'bg-emerald-500 text-white' : current ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-400 dark:bg-slate-700'">
+                  @if (done) {
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>
+                  } @else if (current) {
+                    <span class="h-2 w-2 animate-ping rounded-full bg-white"></span>
+                  }
+                </span>
+                <div class="flex-1">
+                  <p class="text-sm font-semibold" [class]="done || current ? 'text-slate-800 dark:text-white' : 'text-slate-400'">
+                    {{ i18n.translate('status.' + step) }}
+                  </p>
+                  @if (step === 'Delivered' && s.deliveredAt) {
+                    <p class="text-xs text-slate-400">{{ formatDateTime(s.deliveredAt) }}</p>
+                  }
+                  @if (current) {
+                    <p class="text-xs font-semibold text-brand-500">{{ 'Current' }}</p>
+                  }
+                </div>
+              </li>
+            }
+          </ol>
+        </div>
+      </div>
+
+      <!-- Side info -->
+      <div class="space-y-5">
+        <!-- Customer -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <h3 class="mb-3 text-xs font-bold uppercase tracking-wide text-slate-400">{{ i18n.translate('common.customer') }}</h3>
+          <div class="flex items-center gap-3">
+            <div class="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-violet-500 text-xs font-bold text-white">
+              {{ initials(s.customerName) }}
+            </div>
+            <div class="min-w-0">
+              <p class="truncate font-bold text-slate-800 dark:text-white">{{ s.customerName }}</p>
+              <p class="truncate font-mono text-xs text-slate-400">{{ s.customerPhone }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Addresses -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <h3 class="mb-3 text-xs font-bold uppercase tracking-wide text-slate-400">{{ 'Route' }}</h3>
+          <div class="space-y-3">
+            <div class="flex gap-3">
+              <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500"></span>
+              <div>
+                <p class="text-[11px] font-semibold uppercase text-emerald-600">Pickup</p>
+                <p class="text-sm text-slate-700 dark:text-slate-200">{{ s.pickupAddress }}</p>
+              </div>
+            </div>
+            <div class="flex gap-3">
+              <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-red-500"></span>
+              <div>
+                <p class="text-[11px] font-semibold uppercase text-red-600">Delivery</p>
+                <p class="text-sm text-slate-700 dark:text-slate-200">{{ s.deliveryAddress }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Meta -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between"><span class="text-slate-400">{{ i18n.translate('common.created') }}</span><span class="font-medium text-slate-700 dark:text-slate-200">{{ formatDateTime(s.createdAt) }}</span></div>
+            @if (s.tripId) {
+              <div class="flex justify-between"><span class="text-slate-400">Trip</span><a [routerLink]="['/app/trips']" class="font-mono text-brand-600 hover:underline">{{ s.tripId.substring(0,8) }}</a></div>
+            }
+          </div>
+        </div>
+
+        <!-- Tracking link -->
+        <div class="rounded-2xl border border-dashed border-brand-300 bg-brand-50/50 p-5 dark:border-brand-500/30 dark:bg-brand-500/5">
+          <p class="text-xs font-bold uppercase tracking-wide text-brand-600 dark:text-brand-400">{{ 'Customer tracking' }}</p>
+          <a [routerLink]="['/track', s.trackingCode]" target="_blank"
+            class="mt-1 block break-all font-mono text-sm text-brand-700 hover:underline dark:text-brand-300">
+            /track/{{ s.trackingCode }}
+          </a>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="flex justify-center py-20">
+      <svg class="animate-[spin_1s_linear_infinite] text-brand-500" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg>
+    </div>
+  }
+</div>
