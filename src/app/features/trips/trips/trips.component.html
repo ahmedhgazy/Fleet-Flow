@@ -1,0 +1,86 @@
+<div class="mx-auto max-w-7xl p-6">
+  <app-page-header
+    [title]="i18n.translate('nav.trips')"
+    [subtitle]="tripStats()">
+    <a routerLink="/app/trips/new"
+      class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+      {{ i18n.translate('common.new') }}
+    </a>
+  </app-page-header>
+
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400">
+            <th class="px-4 py-3 text-start font-semibold">{{ i18n.translate('common.vehicle') }}</th>
+            <th class="px-4 py-3 text-start font-semibold">{{ i18n.translate('common.driver') }}</th>
+            <th class="px-4 py-3 text-start font-semibold">{{ i18n.translate('common.status') }}</th>
+            <th class="px-4 py-3 text-start font-semibold">{{ i18n.translate('common.distance') }}</th>
+            <th class="px-4 py-3 text-start font-semibold">{{ i18n.translate('common.duration') }}</th>
+            <th class="px-4 py-3 text-start font-semibold">{{ 'Shipments' }}</th>
+            <th class="px-4 py-3 text-start font-semibold">{{ i18n.translate('common.startDate') }}</th>
+            <th class="px-4 py-3 text-end font-semibold">{{ i18n.translate('common.actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <app-skeleton-rows [rows]="5" [cols]="8" />
+          } @else if (result()?.items?.length) {
+            @for (t of result()!.items; track t.id) {
+              <tr class="border-b border-slate-100 transition hover:bg-slate-50 dark:border-slate-800/60 dark:hover:bg-slate-800/40">
+                <td class="px-4 py-3.5">
+                  <a [routerLink]="['/app/trips', t.id]" class="flex items-center gap-2 font-bold text-slate-800 hover:text-brand-600 dark:text-white">
+                    <span class="grid h-7 w-7 place-items-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-800">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 18V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h2"/><path d="M14 9h4l3 3v5a1 1 0 0 1-1 1h-1"/><circle cx="7.5" cy="18.5" r="1.8"/><circle cx="17.5" cy="18.5" r="1.8"/></svg>
+                    </span>
+                    {{ t.vehiclePlateNumber }}
+                  </a>
+                </td>
+                <td class="px-4 py-3.5 text-slate-600 dark:text-slate-300">{{ t.driverName }}</td>
+                <td class="px-4 py-3.5"><app-status-badge [status]="t.status" kind="trip" /></td>
+                <td class="px-4 py-3.5 tabular-nums text-slate-600 dark:text-slate-300">{{ formatDistance(t.estimatedDistanceKm) }}</td>
+                <td class="px-4 py-3.5 tabular-nums text-slate-600 dark:text-slate-300">{{ formatDuration(t.estimatedDuration) }}</td>
+                <td class="px-4 py-3.5">
+                  <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/></svg>
+                    {{ t.shipmentCount }}
+                  </span>
+                </td>
+                <td class="px-4 py-3.5 text-xs text-slate-400">{{ formatDateTime(t.startedAt) }}</td>
+                <td class="px-4 py-3.5">
+                  <div class="flex items-center justify-end gap-1">
+                    @switch (t.status) {
+                      @case ('Planned') {
+                        <button type="button" (click)="start(t)"
+                          class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700">
+                          {{ 'Start' }}
+                        </button>
+                      }
+                      @case ('Active') {
+                        <button type="button" (click)="complete(t)"
+                          class="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-blue-700">
+                          {{ 'Complete' }}
+                        </button>
+                      }
+                    }
+                    <a [routerLink]="['/app/trips', t.id]" class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/10" [title]="i18n.translate('common.view')">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-8 10-8 10 8 10 8-4 8-10 8-10-8-10-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (!loading() && !result()?.items?.length) {
+      <app-empty-state [message]="i18n.translate('common.noData')" [hint]="'Create a trip to assign vehicles and drivers to shipments'" />
+    }
+    <div class="px-4">
+      @if (result(); as r) { <app-pagination [result]="r" (pageChange)="onPage($event)" /> }
+    </div>
+  </div>
+</div>

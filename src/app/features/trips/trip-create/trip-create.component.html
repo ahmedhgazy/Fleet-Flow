@@ -1,0 +1,126 @@
+<div class="mx-auto max-w-3xl p-6">
+  <app-page-header
+    [title]="i18n.translate('common.new')"
+    [subtitle]="i18n.translate('nav.trips')"
+    [backLink]="'/app/trips'"
+    [backLabel]="i18n.translate('nav.trips')" />
+
+  <div class="mb-6 flex items-center justify-between">
+    @for (step of steps; track step.idx; let last = $last) {
+      <div class="flex flex-1 items-center" [class.flex-1]="!last">
+        <div class="flex flex-col items-center">
+          <span class="grid h-9 w-9 place-items-center rounded-full text-sm font-bold transition"
+            [class]="step.idx < current() ? 'bg-emerald-500 text-white'
+              : step.idx === current() ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-400 dark:bg-slate-700'">
+            @if (step.idx < current()) {
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>
+            } @else { {{ step.idx + 1 }} }
+          </span>
+          <span class="mt-1 text-[10px] font-semibold uppercase" [class]="step.idx <= current() ? 'text-slate-700 dark:text-slate-200' : 'text-slate-400'">{{ step.label }}</span>
+        </div>
+        @if (!last) {
+          <div class="mx-2 h-0.5 flex-1 rounded" [class]="step.idx < current() ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'"></div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    @if (current() === 0) {
+      <h3 class="mb-4 text-base font-bold text-slate-800 dark:text-white">{{ 'Select a vehicle' }}</h3>
+      @if (loading()) {
+        <div class="space-y-2"> @for (i of [1,2,3]; track i) { <div class="skeleton h-16 rounded-xl"></div> } </div>
+      } @else {
+        <div class="grid gap-3 sm:grid-cols-2">
+          @for (v of vehicles(); track v.id) {
+            <button type="button" (click)="pickVehicle(v)"
+              class="flex items-center gap-3 rounded-xl border p-4 text-start transition hover:border-brand-300 hover:shadow-sm"
+              [class]="form.controls.vehicleId.value === v.id ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10' : 'border-slate-200 dark:border-slate-700'">
+              <span class="grid h-10 w-10 place-items-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-800">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 18V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h2"/><path d="M14 9h4l3 3v5a1 1 0 0 1-1 1h-1"/><circle cx="7.5" cy="18.5" r="1.8"/><circle cx="17.5" cy="18.5" r="1.8"/></svg>
+              </span>
+              <div class="min-w-0">
+                <p class="truncate font-bold text-slate-800 dark:text-white">{{ v.plateNumber }}</p>
+                <p class="truncate text-xs text-slate-400">{{ v.model }}</p>
+              </div>
+            </button>
+          }
+        </div>
+      }
+    }
+
+    @if (current() === 1) {
+      <h3 class="mb-4 text-base font-bold text-slate-800 dark:text-white">{{ 'Select a driver' }}</h3>
+      <div class="grid gap-3 sm:grid-cols-2">
+        @for (d of availableDrivers(); track d.id) {
+          <button type="button" (click)="pickDriver(d)"
+            class="flex items-center gap-3 rounded-xl border p-4 text-start transition hover:border-brand-300 hover:shadow-sm"
+            [class]="form.controls.driverId.value === d.id ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10' : 'border-slate-200 dark:border-slate-700'">
+            <span class="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-violet-500 text-xs font-bold text-white">{{ initials(d.fullName) }}</span>
+            <div class="min-w-0">
+              <p class="truncate font-bold text-slate-800 dark:text-white">{{ d.fullName }}</p>
+              <p class="truncate text-xs text-slate-400">{{ d.phoneNumber }}</p>
+            </div>
+          </button>
+        } @empty {
+          <p class="col-span-2 py-8 text-center text-sm text-slate-400">{{ 'No available drivers' }}</p>
+        }
+      </div>
+    }
+
+    @if (current() === 2) {
+      <h3 class="mb-4 text-base font-bold text-slate-800 dark:text-white">{{ 'Select shipments' }}</h3>
+      @if (pendingShipments().length) {
+        <div class="max-h-80 space-y-2 overflow-y-auto">
+          @for (s of pendingShipments(); track s.id) {
+            <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+              <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                [checked]="selectedShipments().has(s.id)" (change)="toggleShipment(s.id)" />
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-mono text-sm font-bold text-slate-800 dark:text-white">{{ s.trackingCode }}</p>
+                <p class="truncate text-xs text-slate-400">{{ s.description }} → {{ s.deliveryAddress }}</p>
+              </div>
+            </label>
+          }
+        </div>
+      } @else {
+        <p class="py-8 text-center text-sm text-slate-400">{{ 'No pending shipments available' }}</p>
+      }
+    }
+
+    @if (current() === 3) {
+      <h3 class="mb-4 text-base font-bold text-slate-800 dark:text-white">{{ 'Review & create' }}</h3>
+      <dl class="space-y-3 text-sm">
+        <div class="flex justify-between border-b border-slate-100 pb-2 dark:border-slate-800"><dt class="text-slate-400">{{ i18n.translate('common.vehicle') }}</dt><dd class="font-semibold text-slate-800 dark:text-white">{{ selectedVehicle()?.plateNumber }}</dd></div>
+        <div class="flex justify-between border-b border-slate-100 pb-2 dark:border-slate-800"><dt class="text-slate-400">{{ i18n.translate('common.driver') }}</dt><dd class="font-semibold text-slate-800 dark:text-white">{{ selectedDriver()?.fullName }}</dd></div>
+        <div class="flex justify-between border-b border-slate-100 pb-2 dark:border-slate-800"><dt class="text-slate-400">{{ 'Shipments' }}</dt><dd class="font-semibold text-slate-800 dark:text-white">{{ selectedShipments().size }}</dd></div>
+      </dl>
+      <p class="mt-4 rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
+        {{ 'The route will be calculated automatically using the first shipment pickup as origin and last delivery as destination.' }}
+      </p>
+    }
+
+    <div class="mt-6 flex justify-between border-t border-slate-100 pt-5 dark:border-slate-800">
+      <button type="button" (click)="back()"
+        class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800"
+        [disabled]="current() === 0">
+        {{ i18n.translate('common.previous') }}
+      </button>
+      @if (current() < 3) {
+        <button type="button" (click)="next()" [disabled]="!canNext()"
+          class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">
+          {{ i18n.translate('common.next') }}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" class="rtl-flip"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      } @else {
+        <button type="button" (click)="create()" [disabled]="creating()"
+          class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60">
+          @if (creating()) {
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="animate-[spin_.8s_linear_infinite]"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg>
+          }
+          {{ 'Create trip' }}
+        </button>
+      }
+    </div>
+  </div>
+</div>
