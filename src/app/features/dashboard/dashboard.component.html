@@ -1,0 +1,118 @@
+<div class="relative h-[calc(100vh-4rem)] w-full overflow-hidden bg-slate-200 dark:bg-slate-950">
+  <div #mapEl class="absolute inset-0"></div>
+
+  <div class="pointer-events-none absolute inset-x-0 top-3 z-[500] flex justify-center px-4">
+    <div
+      class="glass pointer-events-auto flex items-center gap-2 rounded-full border border-white/30 px-3 py-1.5 text-xs font-semibold shadow-lg dark:border-white/10"
+      [class]="connClass()"
+    >
+      <span class="relative flex h-2 w-2">
+        <span
+          class="absolute inline-flex h-full w-full rounded-full opacity-75"
+          [class]="state() === 'connected' ? 'animate-ping bg-emerald-400' : 'bg-slate-400'"
+        ></span>
+        <span class="relative inline-flex h-2 w-2 rounded-full" [class]="connDot()"></span>
+      </span>
+      {{ i18n.translate(connKey()) }}
+      @if (lastUpdate()) {
+        <span class="text-slate-400">· {{ lastUpdate()!.toLocaleTimeString() }}</span>
+      }
+    </div>
+  </div>
+
+  <div class="absolute start-3 top-16 z-[500] w-72 max-w-[calc(100vw-1.5rem)] animate-[slide-up_.4s]">
+    <div class="glass rounded-2xl border border-white/30 p-4 shadow-[var(--shadow-float)] dark:border-white/10">
+      <h3 class="mb-3 flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        {{ i18n.translate('dash.title') }}
+      </h3>
+      @if (summary(); as s) {
+        <div class="grid grid-cols-2 gap-2">
+          @for (card of summaryCards(s); track card.key) {
+            <div class="rounded-xl bg-white/60 p-3 dark:bg-slate-800/60">
+              <div class="flex items-center gap-1.5">
+                <span class="h-2 w-2 rounded-full" [class]="card.dot"></span>
+                <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ card.label }}</p>
+              </div>
+              <p class="mt-1 text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{{ card.value }}</p>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="space-y-2">
+          @for (i of [1,2,3]; track i) { <div class="skeleton h-14 rounded-xl"></div> }
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="absolute end-3 top-16 z-[500] w-72 max-w-[calc(100vw-1.5rem)] animate-[slide-up_.45s]">
+    <div class="glass max-h-[60vh] overflow-y-auto rounded-2xl border border-white/30 p-4 shadow-[var(--shadow-float)] dark:border-white/10">
+      <h3 class="mb-3 flex items-center justify-between text-sm font-bold text-slate-800 dark:text-white">
+        <span class="flex items-center gap-2">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15h1M6 18h1M5 12h1M19 12h1M18 18h1M21 15h1"/><path d="M16 18a4 4 0 0 0 0-8 5 5 0 0 0-9.8 1.2A4 4 0 0 0 7 18h9Z"/></svg>
+          {{ i18n.translate('dash.weatherAlerts') }}
+        </span>
+        @if (alerts().length) {
+          <span class="grid h-5 min-w-5 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{{ alerts().length }}</span>
+        }
+      </h3>
+      @if (alerts().length) {
+        <div class="space-y-2">
+          @for (a of alerts(); track a.id) {
+            <div class="rounded-xl border p-3" [class]="alertClass(a)">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-bold" [class]="alertText(a)">{{ a.alertType }}</p>
+                <span class="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase" [class]="alertBadge(a)">
+                  {{ i18n.translate('severity.' + a.severity) }}
+                </span>
+              </div>
+              <p class="mt-1 text-[11px] leading-snug text-slate-600 dark:text-slate-300">{{ a.description }}</p>
+              <p class="mt-1.5 text-[10px] text-slate-400">{{ a.distanceAheadKm.toFixed(0) }} km ahead · {{ formatRelative(a.detectedAt) }}</p>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="flex flex-col items-center gap-2 py-6 text-center">
+          <div class="grid h-10 w-10 place-items-center rounded-full bg-emerald-100 text-emerald-500 dark:bg-emerald-500/15">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">{{ i18n.translate('dash.noAlerts') }}</p>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="absolute inset-x-3 bottom-3 z-[500] animate-[slide-up_.5s]">
+    <div class="glass rounded-2xl border border-white/30 p-2 shadow-[var(--shadow-float)] dark:border-white/10">
+      <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        <span class="shrink-0 px-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">{{ i18n.translate('dash.fleet') }}</span>
+        @if (fleet().length) {
+          @for (v of fleet(); track v.id) {
+            <button
+              type="button"
+              (click)="focusVehicle(v)"
+              class="group flex shrink-0 items-center gap-2 rounded-xl border border-slate-200/60 bg-white/70 px-3 py-2 text-start transition hover:border-brand-300 hover:bg-white dark:border-slate-700/60 dark:bg-slate-800/70 dark:hover:bg-slate-800">
+              <span class="relative grid h-8 w-8 place-items-center rounded-lg text-white" [style.background]="style(v.status).hex">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7h11a3 3 0 0 1 3 3v4h-1l.5 2-3-2H6a3 3 0 0 1-3-3V7Z" opacity=".95"/></svg>
+                @if (isLive(v.id)) {
+                  <span class="absolute -end-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-white dark:ring-slate-800"></span>
+                }
+              </span>
+              <span class="hidden leading-tight sm:block">
+                <span class="block text-xs font-bold text-slate-800 dark:text-white">{{ v.plateNumber }}</span>
+                <span class="block max-w-[90px] truncate text-[10px] text-slate-400">{{ v.assignedDriverName || '—' }}</span>
+              </span>
+              <span class="hidden text-[10px] font-semibold text-slate-400 md:block">{{ formatSpeed(v.currentSpeedKmh) }}</span>
+            </button>
+          }
+        } @else {
+          <p class="px-2 py-2 text-xs text-slate-400">{{ i18n.translate('dash.noVehicles') }}</p>
+        }
+        <a routerLink="/app/vehicles" class="ms-auto shrink-0 rounded-xl bg-brand-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-brand-700">
+          {{ i18n.translate('nav.fleet') }}
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
